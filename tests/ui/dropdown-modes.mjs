@@ -67,7 +67,7 @@ export async function checkDropdownModes(browser, origin, snapshot, users) {
     await module('采购/入库');
     await page.getByRole('button', { name: '新建采购', exact: true }).click();
     let form = page.locator('.platform-section-create form');
-    await chooseFixed(form.getByRole('combobox', { name: /采购类别/ }), '耗材', { required: true });
+    await chooseFixed(form.getByRole('combobox', { name: /采购类别/ }), '设备与家具', { required: true });
     await chooseFixed(form.getByRole('combobox', { name: /使用目的/ }), '公用', { required: true });
     await verifySearch(page, form.getByPlaceholder('选择物品或搜索“其它”'), '其它');
 
@@ -82,7 +82,7 @@ export async function checkDropdownModes(browser, origin, snapshot, users) {
     await module('库存');
     await page.getByRole('button', { name: '开始录入现有材料', exact: true }).click();
     form = page.locator('.platform-section-create form');
-    await chooseFixed(form.getByRole('combobox', { name: /材料类别/ }), '试剂原料', { required: true });
+    await chooseFixed(form.getByRole('combobox', { name: /材料类别/ }), '设备与家具', { required: true });
     await chooseFixed(form.getByRole('combobox', { name: /使用目的/ }), '公用', { required: true });
     await chooseFixed(form.getByRole('combobox', { name: /存放房间/ }), '__other_room__', { required: true });
     await verifySearch(page, form.getByPlaceholder('选择材料或搜索“其它”'), '其它');

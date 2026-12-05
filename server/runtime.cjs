@@ -1,6 +1,7 @@
 // Runtime dependencies are built once; route installers share these exact instances.
 module.exports = function createRuntime({ clock = () => new Date().toISOString() } = {}) {
 require('./config.cjs');
+const { purchaseCategories } = require('../src/shared/lib/purchase-categories.js');
 const createDeletionService = require("./services/admin-record-deletion.cjs");
 
 const recordChanges = require("./services/record-changes.cjs")();
@@ -252,7 +253,7 @@ function requiredPurchaseExpiryDate(value) {
 
 function purchaseCategory(value) {
   const category = String(value || "").trim();
-  if (!["试剂原料", "耗材"].includes(category)) throw new Error("请选择采购类别。");
+  if (!purchaseCategories.includes(category)) throw new Error("请选择采购类别。");
   return category;
 }
 

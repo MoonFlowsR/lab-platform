@@ -1,7 +1,7 @@
 import PersonName from '../../shared/components/PersonName.jsx';
 import PhraseText from '../../shared/components/PhraseText.jsx';
 import { Badge, DataTable, Field, SearchableSelect, Toolbar } from "../../shared/components/ui.jsx";
-import { stockBatchChoices } from "./batch-picker.js";
+import { stockBatchChoices, stockBatchLocation } from "./batch-picker.js";
 import { styles } from "../../app/styles.js";
 import { formatDate } from "../../app/formatters.js";
 import StockOutRequests from "./StockOutRequests.jsx";
@@ -100,9 +100,10 @@ function StockForm({ currentUser, purchaseRequests = [], batches, onSubmit }) {
       <div className="platform-stock-batch-field">
         <Field required label="材料批次号"><SearchableSelect required value={selectedBatch ? form.batch_id : ''} onChange={selectBatch}
           options={choices.options} searchTerms={choices.searchTerms} resolveInput={choices.resolveInput} pageSize={40}
-          placeholder="输入或选择材料批次号" emptyText="暂无库存批次" /></Field>
+          placeholder="输入批次号或存放位置" emptyText="暂无库存批次" /></Field>
         {selectedBatch && <p className="platform-stock-batch-detail" role="status"><strong>{selectedBatch.material_name}</strong>
-          {selectedBatch.spec && ` · ${selectedBatch.spec}`} · 当前库存 {selectedBatch.current_qty} {selectedBatch.unit}</p>}
+          {selectedBatch.spec && ` · ${selectedBatch.spec}`} · 当前库存 {selectedBatch.current_qty} {selectedBatch.unit}
+          <span>批次位置 {stockBatchLocation(selectedBatch) || '未登记'}</span></p>}
       </div>
       <Field required label="数量"><input required type="number" min="0" step="any" style={styles.input} value={form.quantity} onChange={event=>set('quantity',event.target.value)} /></Field>
       <Field required label="单位"><input required style={styles.input} value={form.unit} onChange={event=>set('unit',event.target.value)} placeholder="选择批次后自动带出单位" /></Field>

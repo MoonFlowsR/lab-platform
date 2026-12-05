@@ -73,6 +73,6 @@ export function reportSummaryRows(data, today) {
   for (const type of ['入库', '出库', '退库']) summary.push([type + '记录数', stock.filter(row => row.transaction_type === type).length, '条']);
   summary.push(['库存修正记录数', stock.filter(row => !['入库', '出库', '退库'].includes(row.transaction_type)).length, '条']);
   const inventory = inventoryMetrics(data.batches, today, data.inventoryStock);
-  summary.push(['相关库存批次', inventory.total, '批'], ['低库存材料规格单位组', inventory.low, '组'], ['临期批次（30天内）', inventory.expiring, '批'], ['已过期批次', inventory.expired, '批'], ['审批记录数', (data.reviewLogs || []).length, '条']);
+  summary.push(['相关库存批次', inventory.total, '批'], ['低库存材料房间组', inventory.low, '组'], ['临期批次（30天内）', inventory.expiring, '批'], ['已过期批次', inventory.expired, '批'], ['审批记录数', (data.reviewLogs || []).length, '条']);
   return summary.map(([label, value, unit]) => [label, unit === '元' ? Number(value.toFixed(2)) : value, unit]);
 }

@@ -1,4 +1,5 @@
 const { syncPurchaseSupplier } = require('./purchase-supplier.cjs');
+const { purchaseCategories } = require('../../../src/shared/lib/purchase-categories.js');
 const options = require('../../../src/config/dropdown-options.json');
 const { createBatchEditPolicy, BATCH_EDIT_DENIED } = require('../../../src/features/inventory/batch-edit-policy.js');
 
@@ -15,7 +16,7 @@ module.exports = function updateBatchInformation(context) {
   const aliases = new Map(Object.entries(options.purchaseNameAliases || {}).map(([alias, name]) => [key(alias), name]));
   values.material_name = aliases.get(key(values.material_name)) || values.material_name;
   if (!values.material_name || values.material_name.length > 200 || ['其它','其他','__custom_option__'].includes(values.material_name)) throw new Error('请填写具体材料名称（不超过200字）。');
-  if (!['试剂原料','耗材'].includes(values.purchase_category)) throw new Error('请选择材料类别。');
+  if (!purchaseCategories.includes(values.purchase_category)) throw new Error('请选择材料类别。');
   if (!values.spec || values.spec.length > 200) throw new Error('请填写规格 / 型号（不超过200字）。');
   if (!values.unit || values.unit.length > 30 || ['其它','其他','__custom_option__'].includes(values.unit)) throw new Error('请填写具体计量单位（不超过30字）。');
   if (!['私用/项目用（出库需采购人审批）','公用'].includes(values.purchase_purpose)) throw new Error('请选择使用目的。');

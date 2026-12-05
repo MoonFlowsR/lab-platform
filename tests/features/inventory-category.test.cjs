@@ -1,5 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const buildMaterialCatalog = require('../../server/features/inventory/material-catalog.cjs');
 let filterInventoryCategory, normalizeInventoryCategory, summarizeMaterials, groupMaterialBatches, buildExportTable, recordInDateRange, recordMatchesStudent, containsQuery, recordMatchesTeacher, createTeacherContext, inventoryMetrics, expiryWarnings;
 test.before(async () => {
   ({ filterInventoryCategory, normalizeInventoryCategory } = await import('../../src/features/inventory/inventory-category.js'));
@@ -34,6 +35,29 @@ test('legacy category and missing batch category use valid associated master fie
   const batches = [batch(1, materials[0]), batch(2, materials[0], { material_id: '1', purchase_category: '' }), batch(3, materials[1], { purchase_category: '' })];
   assert.deepEqual(filterInventoryCategory(materials, batches, '试剂原料').batches.map(row => row._id), [1, 2]);
   assert.deepEqual(filterInventoryCategory(materials, batches, '耗材').batches.map(row => row._id), [3]);
+});
+
+test('equipment is selectable in stock filters and stays separate from replacement supplies', () => {
+  const equipment = master(1, '设备与家具', '示例打印设备');
+  const cartridge = master(2, '耗材', '示例墨盒');
+  const rows = [batch(1, equipment), batch(2, cartridge), batch(3, equipment, { purchase_category: '' })];
+  const filtered = filterInventoryCategory([equipment, cartridge], rows, '设备与家具');
+  assert.deepEqual(filtered.materials, [equipment]);
+  assert.deepEqual(filtered.batches, [rows[0], rows[2]]);
+  assert.deepEqual(filterInventoryCategory([equipment, cartridge], rows, '耗材').batches, [rows[1]]);
+});
+
+test('the catalog combines explicit categories before applying the legacy fallback', () => {
+  const records = {
+    lab_purchase_requests: [{ material_name: '示例置物柜' }, { material_name: '示例旧物品' }],
+    lab_materials: [{ name_cn: '示例置物柜', category: '设备与家具' }],
+    lab_material_batches: [{ material_name: '示例置物柜', purchase_category: '设备与家具', spec: '双门' }],
+  };
+  const catalog = buildMaterialCatalog(collection => records[collection]);
+  const cabinet = catalog.find(item => item.name === '示例置物柜');
+  assert.deepEqual(cabinet.categories, ['设备与家具']);
+  assert.deepEqual(cabinet.specifications, ['双门']);
+  assert.deepEqual(catalog.find(item => item.name === '示例旧物品').categories, ['试剂原料', '耗材']);
 });
 test('batch explicit category overrides master and cross-category material totals include only selected batches', () => {
   const material = master(1), batches = [batch(1, material, { current_qty: 3 }), batch(2, material, { purchase_category: '耗材', current_qty: 7 })];
@@ -70,7 +94,7 @@ test('warnings and all three inventory exports contain only the category selecti
   const materials = [master(1), master(2, '耗材')], batches = [batch(1, materials[0], { current_qty: 0, min_qty: 1 }), batch(2, materials[1], { current_qty: 1, min_qty: 2, expiry_date: '2020-01-01' })];
   const chosen = filterInventoryCategory(materials, batches, '耗材');
   const metrics = inventoryMetrics(chosen.batches);
-  assert.equal(metrics.total, 1); assert.equal(metrics.low, 1); assert.equal(metrics.expired, 1);
+  assert.equal(metrics.total, 1); assert.equal(metrics.low, 0); assert.equal(metrics.expired, 1);
   assert.deepEqual(expiryWarnings(chosen.batches, '2026-10-14').map(row => row._id), [2]);
   const rows = [['materials', summarizeMaterials(chosen.materials, chosen.batches)], ['batches', chosen.batches], ['inventorySummary', groupMaterialBatches(chosen.batches)]];
   for (const [kind, records] of rows) { const table = buildExportTable(kind, records); assert.equal(table.rowCount, 1); assert(JSON.stringify(table).includes('示例材料2')); assert(!JSON.stringify(table).includes('示例材料1')); }

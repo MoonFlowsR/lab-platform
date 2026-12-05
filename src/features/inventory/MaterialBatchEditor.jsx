@@ -6,6 +6,7 @@ import { styles } from '../../app/styles.js';
 import { useContext, useEffect, useRef, useState } from 'react';
 import { SavedOptionsContext } from '../../shared/lib/saved-options-context.js';
 import dropdownOptions from '../../config/dropdown-options.json';
+import { purchaseCategories } from '../../shared/lib/purchase-categories.js';
 import { canonicalMaterialName, materialKey, uniqueOptions } from '../../shared/lib/dropdown-normalize.js';
 import { materialSearchTerms } from './material-model-search.js';
 import CustomOptionFields from '../../shared/components/CustomOptionFields.jsx';
@@ -49,7 +50,7 @@ export default function MaterialBatchEditor({ row, materialCatalog = [], materia
       <p className="platform-batch-editor-context"><strong>{row.material_name}</strong> · {formatPublicNumber(row.batch_code)}<br/>修改对所有用户生效，系统记录修改前后信息；采购渠道修改会同步对应采购申请。修改单位时，请同时核对库存数量。</p>
       <fieldset disabled={busy}>
         <div className="platform-batch-editor-grid">
-          <Field required label="材料类别"><SearchableSelect searchable={false} required value={form.purchase_category} onChange={value => set('purchase_category', value)} options={['试剂原料','耗材']} placeholder="选择材料类别" /></Field>
+          <Field required label="材料类别"><SearchableSelect searchable={false} required value={form.purchase_category} onChange={value => set('purchase_category', value)} options={purchaseCategories} placeholder="选择材料类别" /></Field>
           <div className="platform-batch-mobile-wide"><CustomOptionFields required label="材料名称" customLabel="其它材料名称" value={canonicalMaterialName(form.material_name)} onChange={value => set('material_name', value)} options={names} searchTerms={materialTerms} placeholder="选择材料或搜索“其它”" customPlaceholder="请填写具体材料名称" Field={Field} SearchableSelect={SearchableSelect} styles={editorStyles} /></div>
           <div className="platform-batch-mobile-wide"><SpecificationFields value={form.spec} onChange={value => set('spec', value)} options={uniqueOptions([...selected.flatMap(item => item.specifications || []), row.spec])} Field={Field} SearchableSelect={SearchableSelect} styles={editorStyles} /></div>
           <Field required label="当前库存数量"><input required type="number" min="0" step="any" value={form.current_qty} onChange={event => set('current_qty', event.target.value)} style={editorStyles.input} /></Field>
@@ -58,7 +59,7 @@ export default function MaterialBatchEditor({ row, materialCatalog = [], materia
           <Field required label="使用目的"><SearchableSelect searchable={false} required value={form.purchase_purpose} onChange={value => set('purchase_purpose', value)} options={[{ value: '私用/项目用（出库需采购人审批）', label: '私用/项目用（出库需采购人审批）' },'公用']} placeholder="选择使用目的" /></Field>
           <ExpiryDateField value={form.expiry_date} onChange={value => set('expiry_date', value)} Field={Field} DateInput={DateInput} styles={editorStyles} />
           <StorageFields groupRoom compactDescription form={form} onChange={patch => { setForm(previous => ({ ...previous, ...patch })); setError(''); }} Field={Field} SearchableSelect={SearchableSelect} styles={editorStyles} />
-          <Field required label="最低预警数量"><input required type="number" min="0" step="any" value={form.min_qty} onChange={event => set('min_qty', event.target.value)} style={editorStyles.input} /></Field>
+          <Field required label="批次参考库存"><input required type="number" min="0" step="any" value={form.min_qty} onChange={event => set('min_qty', event.target.value)} style={editorStyles.input} /></Field>
           <div className="platform-batch-half"><Field label="安全事项（可选）"><textarea maxLength={2000} value={form.safety_notes} onChange={event => set('safety_notes', event.target.value)} style={editorStyles.textarea} /></Field></div>
           <div className="platform-batch-half"><Field label="备注（可选）"><textarea maxLength={2000} value={form.remark} onChange={event => set('remark', event.target.value)} style={editorStyles.textarea} /></Field></div>
           <div className="platform-batch-wide"><Field label="物品特写照片"><FilePicker file={photo} onChange={setPhoto} helper="选择新照片可替换当前照片，未选择则保留。" /></Field>{existingPhoto && <button type="button" style={styles.lightButton} onClick={() => onDownload?.(existingPhoto)}>查看当前照片</button>}</div>
