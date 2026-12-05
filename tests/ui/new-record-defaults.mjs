@@ -15,7 +15,7 @@ export async function checkNewRecordDefaults(browser,origin,out,snapshot,users){
  const history={_id:'default-history',public_id:'QA-DEFAULT-PUR',material_name:'示例历史材料',purchase_category:'试剂原料',specification:'示例已选规格',quantity:4,unit:'瓶',preferred_supplier:'示例历史渠道',purchase_purpose:'公用',estimated_price:50,safety_notes:'示例安全事项',remark:'示例历史备注',applicant_username:student.username,status:'已完成',received_status:'已入库',created_at:'2026-10-20T00:00:00Z'};
  const catalog=[{name:'示例新材料',category:'试剂原料',categories:['试剂原料'],specifications:['唯一示例规格'],suppliers:[],units:[]},{name:history.material_name,category:'试剂原料',categories:['试剂原料'],specifications:[history.specification],suppliers:[],units:[]}];
  const batch={...snapshot.lab_material_batches[0],_id:'default-batch',batch_code:'BATCH-20261020-000071',material_name:'示例新材料',spec:'唯一示例规格',unit:'瓶',storage_room:'A101',storage_detail:'示例柜上层',storage_location:'A101 · 示例柜上层'};
- const otherBatch={...batch,_id:'other-batch',batch_code:'BATCH-261020-000072',spec:'另一规格',unit:'盒',storage_room:'A102',storage_detail:'下层',storage_location:'A102 · 下层',purchase_purpose:'私用/项目用（出库需采购人审批）',purchaser_username:'other-student',purchaser_name:'示例采购同学'};
+ const otherBatch={...batch,_id:'other-batch',batch_code:'BATCH-261020-000072',spec:'另一规格',unit:'盒',storage_room:'A102',storage_detail:'入口靠窗的蓝柜下层右侧第二排',storage_location:'A102 · 入口靠窗的蓝柜下层右侧第二排',purchase_purpose:'私用/项目用（出库需采购人审批）',purchaser_username:'other-student',purchaser_name:'示例采购同学'};
  const batches=[batch, otherBatch, ...Array.from({length:48},(_,index)=>({...batch,_id:'extra-'+index,batch_code:'ZZ-'+index}))];
  for(const theme of ['light','dark','mixed'])for(const width of [1440,390,320]){
   const page=await browser.newPage({viewport:{width,height:960}}),account={...student,profile_required:false,session_token:'synthetic-defaults'},errors=[],writes=[];
@@ -52,10 +52,17 @@ export async function checkNewRecordDefaults(browser,origin,out,snapshot,users){
     await list.evaluate(el=>{el.scrollTop=el.scrollHeight;});
     await options.nth(49).waitFor({state:'attached'});
    }
-   await batchInput.fill('261020');const batchOptions=stock.getByRole('listbox').getByRole('option');
+   const batchOptions=stock.getByRole('listbox').getByRole('option');
+   await batchInput.fill('蓝柜下层');assert.equal(await batchOptions.count(),1);
+   assert((await batchOptions.first().innerText()).includes('批次位置 '+otherBatch.storage_location));
+   assert.equal(await batchOptions.first().evaluate(el=>el.scrollWidth<=el.clientWidth),true);
+   await batchInput.fill('261020');
    assert.equal(await batchOptions.count(),2);
+   assert((await batchOptions.filter({hasText:'000071'}).innerText()).includes('批次位置 '+batch.storage_location));
+   if(theme==='light') await stock.getByRole('listbox').screenshot({path:path.join(out,`batch-locations-${width}.png`)});
    assert.equal(await stock.getByLabel(/^\*?\s*单位$/).inputValue(),'');
    await batchOptions.filter({hasText:'000072'}).click();
+   await stock.getByRole('status').getByText('批次位置 '+otherBatch.storage_location,{exact:true}).waitFor();
    await stock.getByRole('button',{name:'提交采购人审批'}).waitFor();
    assert.equal(await stock.getByLabel(/^\*?\s*单位$/).inputValue(),'盒');
    await stock.locator('input[type=file]').setInputFiles({name:'批次证明.png',mimeType:'image/png',buffer:Buffer.from('test')});
@@ -65,10 +72,13 @@ export async function checkNewRecordDefaults(browser,origin,out,snapshot,users){
    assert.equal(await batchInput.evaluate(el=>el.validity.valid),false);
    assert.equal(await stock.getByLabel(/^\*?\s*单位$/).inputValue(),'');
    await movement.selectOption('退库');
+   await batchInput.fill('下层右侧');assert.equal(await batchOptions.count(),1);
+   assert((await batchOptions.first().innerText()).includes(otherBatch.batch_code));
    await batchInput.fill('batch-20261020-000071');await stock.getByRole('status').getByText(batch.material_name,{exact:true}).waitFor();
    await batchInput.press('Tab');
    assert.equal(await batchInput.inputValue(),'BATCH-261020-000071');
    await stock.getByRole('status').getByText(batch.material_name,{exact:true}).waitFor();
+   await stock.getByRole('status').getByText('批次位置 '+batch.storage_location,{exact:true}).waitFor();
    assert.equal(await stock.getByLabel(/^\*?\s*单位$/).inputValue(),'瓶');
    assert.equal(await stock.getByRole('combobox',{name:/存放房间/}).inputValue(),'A101');
    await stock.getByLabel(/^\*?\s*数量$/).fill('2');await stock.getByLabel(/^\*?\s*数量$/).fill('');assert.equal(await stock.getByLabel(/^\*?\s*数量$/).inputValue(),'');

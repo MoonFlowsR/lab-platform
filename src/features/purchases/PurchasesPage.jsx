@@ -16,6 +16,7 @@ import RecordActions from "../../shared/components/RecordActions.jsx";
 import DashboardMetrics from "../dashboard/DashboardMetrics.jsx";
 import ExportButton from "../../shared/components/ExportButton.jsx";
 import { purchaseItems, purchaseSuppliers, purchaseUnits, suppliers } from "../../app/config.js";
+import { normalizePurchaseCategory, purchaseCategories } from "../../shared/lib/purchase-categories.js";
 import { summarizeMaterials } from "../inventory/material-summary.js";
 import { canonicalMaterialName } from "../../shared/lib/dropdown-normalize.js";
 import { materialSearchTerms } from "../inventory/material-model-search.js";
@@ -136,7 +137,8 @@ function PurchaseForm({ teacherAccounts = [], materialCatalog = [], onSubmit, pu
   const [customMaterial, setCustomMaterial] = useState(false);
   function initialCategory() {
     if (!initialData) return "";
-    if (["试剂原料", "耗材"].includes(initialData?.purchase_category)) return initialData.purchase_category;
+    const category = normalizePurchaseCategory(initialData.purchase_category);
+    if (purchaseCategories.includes(category)) return category;
     const matches = catalogItems.filter((item) => normalizeItemName(item.name) === normalizeItemName(initialData?.material_name));
     if (matches.length === 1) return matches[0].category;
     const specMatches = matches.filter((item) => item.specifications.includes(initialData?.specification));
@@ -182,7 +184,7 @@ function PurchaseForm({ teacherAccounts = [], materialCatalog = [], onSubmit, pu
   const specificationOptions = uniqueNonEmpty(selectedItems.flatMap((item) => item.specifications));
   const supplierNames = uniqueNonEmpty([
     ...sharedOptions.purchaseSuppliers,
-    ...(purchaseCategory ? purchaseSuppliers[purchaseCategory] : suppliers),
+    ...(purchaseCategory ? (purchaseSuppliers[purchaseCategory] || []) : suppliers),
     ...catalogItems.flatMap(item => item.suppliers || []),
     ...units.filter((u) => u.unit_type === "采购单位" || u.unit_type === "其他").map((u) => u.unit_name),
     initialData?.preferred_supplier,
@@ -215,7 +217,7 @@ function PurchaseForm({ teacherAccounts = [], materialCatalog = [], onSubmit, pu
       <form style={styles.formGrid} onSubmit={async (e) => {
         e.preventDefault();
         if (!String(form.material_name).trim() || !String(form.specification).trim() || !String(form.preferred_supplier).trim()) return showAlert("请填写采购物品名称、规格和采购渠道。");
-        if (!["试剂原料", "耗材"].includes(purchaseCategory)) return showAlert("请选择采购类别。");
+        if (!purchaseCategories.includes(purchaseCategory)) return showAlert("请选择采购类别。");
         if (!["私用/项目用（出库需采购人审批）", "公用"].includes(form.purchase_purpose)) return showAlert("请选择采购使用目的。");
         if (!String(form.unit).trim() || String(form.unit).trim().length > 30 || ["其它", "其他", "__custom_option__"].includes(String(form.unit).trim())) return showAlert("请选择单位，或选择“其它”后填写具体单位（不超过30字）。");
         if (!isFirstPurchase && !form.repeat_purchase_confirmed) return showAlert("检测到历史同名采购，请先勾选确认现有库存不足或已用完。");
@@ -232,7 +234,7 @@ function PurchaseForm({ teacherAccounts = [], materialCatalog = [], onSubmit, pu
       }}>
 
         <Field required label="采购类别">
-          <SearchableSelect searchable={false} required value={purchaseCategory} options={["试剂原料", "耗材"]} placeholder="选择采购类别" onChange={value => {
+          <SearchableSelect searchable={false} required value={purchaseCategory} options={purchaseCategories} placeholder="选择采购类别" onChange={value => {
             setPurchaseCategory(value); setCustomMaterial(false);
             setForm((prev) => ({ ...prev, material_name: "", specification: "", preferred_supplier: "", safety_notes: "", repeat_purchase_confirmed: false }));
           }} />

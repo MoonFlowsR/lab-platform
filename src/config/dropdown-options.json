@@ -11,7 +11,8 @@
   "purchaseItems": [],
   "purchaseSuppliers": {
     "试剂原料": [],
-    "耗材": []
+    "耗材": [],
+    "设备与家具": []
   },
   "purchaseUnits": [
     "g",

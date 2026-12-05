@@ -21,12 +21,12 @@ async function updateMaterialBatch(row) {
       details: [{ label: '材料', value: row.material_name }, { label: '批次', value: row.batch_code }, { label: '当前库存', value: `${row.current_qty} ${row.unit}` }],
       fields: [
         { name: 'quantity', label: `修正后库存（${row.unit}）`, type: 'number', required: true, min: 0, value: row.current_qty ?? 0 },
-        { name: 'minimum', label: '最低预警数量', type: 'number', required: true, min: 0, value: row.min_qty ?? 0 },
+        { name: 'minimum', label: '批次参考库存', type: 'number', required: true, min: 0, value: row.min_qty ?? 0 },
         { name: 'location', label: row.storage_room ? '存放房间' : '储存位置', required: true, value: row.storage_room || row.storage_location || '' },
         ...(row.storage_room ? [{ name: 'storage_detail', label: '具体位置简述', required: true, multiline: true, wide: true, maxLength: 500, value: row.storage_detail || '', placeholder: '如柜号、上/下层、左右侧' }] : []),
         { name: 'reason', label: '修改原因', required: true, multiline: true, wide: true, placeholder: '填写库存修正原因，操作将留存记录' },
       ],
-      validate: values => [values.quantity, values.minimum].some(value => String(value ?? '').trim() === '' || !Number.isFinite(Number(value)) || Number(value) < 0) ? '库存数量及最低预警数量须为不小于 0 的有效数字。' : '',
+      validate: values => [values.quantity, values.minimum].some(value => String(value ?? '').trim() === '' || !Number.isFinite(Number(value)) || Number(value) < 0) ? '库存数量及批次参考库存须为不小于 0 的有效数字。' : '',
     });
     if (values === null) return;
     const nextQty = Number(values.quantity), minQty = Number(values.minimum), reason = values.reason.trim(), location = values.location.trim();

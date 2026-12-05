@@ -1,17 +1,14 @@
 import { canonicalMaterialName, materialKey } from '../../shared/lib/dropdown-normalize.js';
+import { purchaseCategories, normalizePurchaseCategory } from '../../shared/lib/purchase-categories.js';
 
-const categories = new Set(['试剂原料', '耗材']);
 const categorySelections = new WeakMap();
 const nameKey = row => materialKey(canonicalMaterialName(row.name_cn || row.name || row.material_name));
-export const inventoryCategoryOptions = [{ value: '', label: '全部' }, { value: '试剂原料', label: '试剂原料' }, { value: '耗材', label: '耗材' }];
+export const inventoryCategoryOptions = [{ value: '', label: '全部' }, ...purchaseCategories.map(value => ({ value, label: value }))];
+export { normalizePurchaseCategory as normalizeInventoryCategory };
 
-export function normalizeInventoryCategory(value) {
-  const category = String(value ?? '').normalize('NFKC').trim();
-  return category === '原材料' ? '试剂原料' : category;
-}
 const knownCategory = value => {
-  const category = normalizeInventoryCategory(value);
-  return categories.has(category) ? category : '';
+  const category = normalizePurchaseCategory(value);
+  return purchaseCategories.includes(category) ? category : '';
 };
 
 // Immutable snapshots keep the same arrays between searches; reuse each category selection.
@@ -23,7 +20,7 @@ export function filterInventoryCategory(materials = [], batches = [], selected =
     selections = new Map([['', { materials, batches }]]);
     batchSelections.set(batches, selections);
   }
-  const category = normalizeInventoryCategory(selected);
+  const category = normalizePurchaseCategory(selected);
   if (selections.has(category)) return selections.get(category);
 
   const materialById = new Map(), categoriesByName = new Map();

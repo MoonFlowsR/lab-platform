@@ -1,4 +1,5 @@
 const { createHash } = require('node:crypto');
+const { purchaseCategories } = require('../../../src/shared/lib/purchase-categories.js');
 const buildMaterialCatalog = require('./material-catalog.cjs');
 const storageDetails = require('./storage-details.cjs');
 
@@ -18,7 +19,7 @@ module.exports = function initializeMaterialStock(context) {
   Object.assign(values, storageDetails(payload));
   if (!values.name_cn) throw new Error('请填写材料名称。');
   values.name_cn = aliases.get(nameKey(values.name_cn)) || values.name_cn;
-  if (!['试剂原料', '耗材'].includes(values.category)) throw new Error('请选择材料类别。');
+  if (!purchaseCategories.includes(values.category)) throw new Error('请选择材料类别。');
   if (!values.spec) throw new Error('请填写规格 / 型号。');
   if (!['私用/项目用（出库需采购人审批）', '公用'].includes(values.purchase_purpose)) throw new Error('请选择使用目的：私用/项目用（出库需采购人审批）或公用。');
   if (!values.expiry_date) throw new Error('请选择有效期日期。');

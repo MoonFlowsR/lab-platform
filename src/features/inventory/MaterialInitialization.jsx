@@ -6,6 +6,7 @@ import { styles } from '../../app/styles.js';
 import { useContext, useRef, useState } from 'react';
 import { SavedOptionsContext } from '../../shared/lib/saved-options-context.js';
 import dropdownOptions from '../../config/dropdown-options.json';
+import { purchaseCategories } from '../../shared/lib/purchase-categories.js';
 import { canonicalMaterialName, materialKey, uniqueOptions } from '../../shared/lib/dropdown-normalize.js';
 import { materialSearchTerms } from './material-model-search.js';
 import SpecificationFields from '../../shared/components/SpecificationFields.jsx';
@@ -69,7 +70,7 @@ export default function MaterialInitialization({ materialCatalog = [], materials
     {open && <form onSubmit={async e => {
       e.preventDefault();
       if (lock.current) return;
-      if (!['试剂原料', '耗材'].includes(form.category)) return setError('请选择材料类别。');
+      if (!purchaseCategories.includes(form.category)) return setError('请选择材料类别。');
       if (!form.name_cn.trim() || (!customMaterial && !materialNames.includes(form.name_cn))) return setError('请选择材料名称，或选择“其它”后填写。');
       if (!Number.isFinite(Number(form.quantity)) || Number(form.quantity) <= 0) return setError('现有数量必须大于 0。');
       if (!form.spec.trim()) return setError('请填写规格 / 型号。');
@@ -90,7 +91,7 @@ export default function MaterialInitialization({ materialCatalog = [], materials
       <fieldset disabled={busy} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
         <div style={styles.formGrid}>
           <div className="platform-initialization-grid" style={styles.fullWidth}>
-          <Field required label="材料类别"><SearchableSelect searchable={false} required value={form.category} options={['试剂原料', '耗材']} placeholder="选择材料类别" onChange={value => {
+          <Field required label="材料类别"><SearchableSelect searchable={false} required value={form.category} options={purchaseCategories} placeholder="选择材料类别" onChange={value => {
             setForm(prev => ({ ...prev, category: value, name_cn: '', spec: '', supplier: '', safety_notes: '' })); setCustomMaterial(false); setError('');
           }} /></Field>
           <div className="platform-initialization-cell"><Field required label="材料名称"><SearchableSelect required value={customMaterial ? otherMaterialName : canonicalMaterialName(form.name_cn)} onChange={name => { setCustomMaterial(name === otherMaterialName); changeMaterial(name === otherMaterialName ? '' : name); }} options={materialNames} searchTerms={materialTerms} lastOptions={[otherMaterialName]} placeholder="选择材料或搜索“其它”" /></Field>
